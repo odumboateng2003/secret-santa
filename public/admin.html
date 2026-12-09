@@ -1,0 +1,451 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secret Santa Admin</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="top"></div>
+  <div class="wrap wide">
+    <h1>🎅 Secret Santa Admin</h1>
+
+    <div id="loginBox" class="card hidden" style="max-width:400px">
+      <input id="email" type="email" placeholder="Admin email">
+      <input id="password" type="password" placeholder="Password">
+      <p id="loginErr" class="err"></p>
+      <button id="loginBtn">Login</button>
+    </div>
+
+    <div id="panel" class="hidden">
+
+      <div id="homeView">
+        <div class="card">
+          <b>Create a new set</b>
+          <div class="row">
+            <input id="newSetName" placeholder="New set name (e.g. Office Christmas 2026)">
+            <button id="createSetBtn" class="green">Create new set</button>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row">
+            <input id="setSearch" placeholder="🔍 Search your sets...">
+            <button id="logoutBtn" class="light">Logout</button>
+          </div>
+          <div id="setList" class="setgrid"></div>
+        </div>
+      </div>
+
+      <div id="detailView" class="hidden">
+        <button id="backBtn" class="light">← All sets</button>
+
+        <div class="card">
+          <h2 id="setTitle"></h2>
+          <p>Share this link with the group:</p>
+          <div class="row">
+            <input id="linkBox" readonly>
+            <button id="copyBtn" class="light">Copy link</button>
+          </div>
+          <a id="openLink" class="btnlink" target="_blank" href="#">Preview the friends' page ↗</a>
+          <p id="status"></p>
+          <div class="bar"><div id="barFill"></div></div>
+          <button id="activeBtn"></button>
+          <button id="deleteSetBtn" class="light">Delete this set</button>
+        </div>
+
+        <div class="card">
+          <b>Add a person</b>
+          <div class="row">
+            <input id="pName" placeholder="Name" autocomplete="off">
+            <input id="pPass" placeholder="Password (empty = make one for me)" autocomplete="off">
+            <button id="genBtn" class="light" title="Make a password">🎲</button>
+          </div>
+          <button id="addOneBtn" class="green">Add person</button>
+          <p id="addMsg"></p>
+          <details>
+            <summary>Add many people at once</summary>
+            <p class="sub">One per line. Write <span class="pw">Name, password</span> or just <span class="pw">Name</span>.</p>
+            <textarea id="namesBox" rows="5" placeholder="Ama, 4821&#10;Kofi&#10;Esi, star9"></textarea>
+            <button id="addBtn" class="green">Add all</button>
+          </details>
+        </div>
+
+        <div class="card">
+          <div class="row">
+            <b style="flex:1">People in this set</b>
+            <button id="copyPassBtn" class="light small">Copy all names and passwords</button>
+          </div>
+          <div style="overflow-x:auto">
+            <table>
+              <thead>
+                <tr><th>Name</th><th>Password</th><th>Status</th><th>Got</th><th></th></tr>
+              </thead>
+              <tbody id="rows"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <script type="module">
+    import { app } from "./firebase-config.js";
+    import { keyFor, makePassword } from "./shared.js";
+    import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+    import { getFirestore, collection, doc, setDoc, updateDoc, deleteDoc, getDocs, onSnapshot, runTransaction, query, orderBy } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const auth = getAuth(app);
+    const db = getFirestore(app);
+    const $ = (id) => document.getElementById(id);
+    const show = (id) => $(id).classList.remove("hidden");
+    const hide = (id) => $(id).classList.add("hidden");
+    const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+    let sets = [], currentId = null, current = null, members = [];
+    let unsubSets = null, unsubSet = null, unsubMem = null;
+    const shown = new Set();
+
+    $("loginBtn").onclick = async () => {
+      $("loginErr").textContent = "";
+      try {
+        await signInWithEmailAndPassword(auth, $("email").value.trim(), $("password").value);
+      } catch (e) {
+        $("loginErr").textContent = "Wrong email or password.";
+      }
+    };
+    $("password").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("loginBtn").click();
+    });
+    $("logoutBtn").onclick = () => signOut(auth);
+
+    onAuthStateChanged(auth, (user) => {
+      if (user) {
+        hide("loginBox");
+        show("panel");
+        listenSets();
+      } else {
+        show("loginBox");
+        hide("panel");
+        if (unsubSets) unsubSets();
+        closeDetail();
+      }
+    });
+
+    function stopOne() {
+      if (unsubSet) unsubSet();
+      if (unsubMem) unsubMem();
+      unsubSet = null;
+      unsubMem = null;
+    }
+
+    function listenSets() {
+      if (unsubSets) unsubSets();
+      const q = query(collection(db, "sets"), orderBy("createdAt", "desc"));
+      unsubSets = onSnapshot(
+        q,
+        (snap) => {
+          sets = snap.docs.map((d) => ({ id: d.id, ...d.data() }));
+          renderSets();
+        },
+        (err) => alert("Could not load sets: " + err.message)
+      );
+    }
+
+    function renderSets() {
+      if (!sets.length) {
+        $("setList").innerHTML = '<p class="sub">No sets yet. Create your first one above.</p>';
+        return;
+      }
+      const term = $("setSearch").value.trim().toLowerCase();
+      const list = sets.filter((s) => (s.name || "").toLowerCase().includes(term));
+      if (!list.length) {
+        $("setList").innerHTML = '<p class="sub">No set matches your search.</p>';
+        return;
+      }
+      $("setList").innerHTML = list
+        .map((s) => {
+          const total = (s.people || []).length;
+          const done = (s.spun || []).length;
+          const badge = s.active
+            ? '<span class="pill done">Active</span>'
+            : '<span class="pill wait">Closed</span>';
+          const date = s.createdAt
+            ? new Date(s.createdAt).toLocaleDateString(undefined, { day: "numeric", month: "short", year: "numeric" })
+            : "";
+          return (
+            '<button class="setcard" data-id="' + s.id + '">' +
+            "<b>" + esc(s.name) + "</b> " + badge +
+            "<small>" + done + " of " + total + " have spun · created " + date + "</small>" +
+            '<span class="go">Open ›</span></button>'
+          );
+        })
+        .join("");
+    }
+
+    $("setSearch").oninput = renderSets;
+    $("setList").onclick = (e) => {
+      const btn = e.target.closest("button");
+      if (btn) openSet(btn.dataset.id);
+    };
+
+    function openSet(id) {
+      stopOne();
+      currentId = id;
+      current = null;
+      members = [];
+      shown.clear();
+      hide("homeView");
+      show("detailView");
+      $("setTitle").textContent = "Loading...";
+      window.scrollTo(0, 0);
+      unsubSet = onSnapshot(doc(db, "sets", id), (d) => {
+        if (!d.exists()) {
+          closeDetail();
+          return;
+        }
+        current = d.data();
+        render();
+      });
+      unsubMem = onSnapshot(collection(db, "sets", id, "members"), (snap) => {
+        members = snap.docs.map((d) => ({ hash: d.id, ...d.data() }));
+        render();
+      });
+    }
+
+    function closeDetail() {
+      stopOne();
+      currentId = null;
+      current = null;
+      members = [];
+      hide("detailView");
+      show("homeView");
+    }
+    $("backBtn").onclick = closeDetail;
+
+    function render() {
+      if (!current) return;
+      $("setTitle").textContent = current.name;
+      const link = new URL("index.html?set=" + currentId, location.href).href;
+      $("linkBox").value = link;
+      $("openLink").href = link;
+
+      const people = current.people || [];
+      const byId = {};
+      people.forEach((p) => (byId[p.id] = p.name));
+      const taken = new Set(current.taken || []);
+      const spun = members.filter((m) => m.picked).length;
+      $("status").textContent = spun + " of " + people.length + " have spun. " + (people.length - spun) + " left.";
+      $("barFill").style.width = (people.length ? Math.round((spun / people.length) * 100) : 0) + "%";
+      $("activeBtn").textContent = current.active ? "Stop (close the link)" : "Make ACTIVE (open the link)";
+      $("activeBtn").className = current.active ? "light" : "green";
+
+      const sorted = [...members].sort((a, b) => a.name.localeCompare(b.name));
+      $("rows").innerHTML = sorted
+        .map((m) => {
+          const visible = shown.has(m.hash);
+          const pwCell =
+            '<span class="pw">' + (visible ? esc(m.password) : "•••••") + "</span> " +
+            '<button class="icon" data-act="eye" data-hash="' + m.hash + '" title="Show or hide">' + (visible ? "🙈" : "👁") + "</button>" +
+            '<button class="icon" data-act="copy" data-hash="' + m.hash + '" title="Copy a message to send this person">📋</button>';
+          const status = m.picked
+            ? '<span class="pill done">Spun</span>'
+            : '<span class="pill wait">Waiting</span>';
+          const got = m.picked ? esc(byId[m.picked] || "?") : "-";
+          let buttons = "";
+          if (m.picked) buttons += '<button class="small light" data-act="reset" data-hash="' + m.hash + '">Reset</button>';
+          if (!m.picked && !taken.has(m.personId)) buttons += '<button class="small light" data-act="remove" data-hash="' + m.hash + '">Remove</button>';
+          return "<tr><td>" + esc(m.name) + "</td><td>" + pwCell + "</td><td>" + status + "</td><td>" + got + "</td><td>" + buttons + "</td></tr>";
+        })
+        .join("");
+    }
+
+    $("createSetBtn").onclick = async () => {
+      const name = $("newSetName").value.trim();
+      if (!name) return;
+      const ref = doc(collection(db, "sets"));
+      await setDoc(ref, { name, active: false, people: [], taken: [], spun: [], createdAt: Date.now() });
+      $("newSetName").value = "";
+      openSet(ref.id);
+    };
+
+    $("copyBtn").onclick = async () => {
+      await navigator.clipboard.writeText($("linkBox").value);
+      $("copyBtn").textContent = "Copied!";
+      setTimeout(() => ($("copyBtn").textContent = "Copy link"), 1500);
+    };
+
+    $("copyPassBtn").onclick = async () => {
+      const text = [...members]
+        .sort((a, b) => a.name.localeCompare(b.name))
+        .map((m) => m.name + " - " + m.password)
+        .join("\n");
+      await navigator.clipboard.writeText(text);
+      $("copyPassBtn").textContent = "Copied!";
+      setTimeout(() => ($("copyPassBtn").textContent = "Copy all names and passwords"), 1500);
+    };
+
+    $("activeBtn").onclick = () => updateDoc(doc(db, "sets", currentId), { active: !current.active });
+
+    $("deleteSetBtn").onclick = async () => {
+      if (!confirm("Delete this whole set? This cannot be undone.")) return;
+      const id = currentId;
+      const snap = await getDocs(collection(db, "sets", id, "members"));
+      for (const d of snap.docs) await deleteDoc(d.ref);
+      await deleteDoc(doc(db, "sets", id));
+      closeDetail();
+    };
+
+    function setMsg(text, good) {
+      $("addMsg").textContent = text;
+      $("addMsg").className = good ? "ok" : "err";
+    }
+
+    async function addPeople(entries) {
+      const ready = [];
+      for (const en of entries) {
+        const name = en.name.trim();
+        if (!name) continue;
+        if (ready.some((x) => x.name.toLowerCase() === name.toLowerCase())) continue;
+        const pass = (en.pass || "").trim().toLowerCase() || makePassword();
+        ready.push({ name, pass, hash: await keyFor(currentId, name, pass) });
+      }
+      const setRef = doc(db, "sets", currentId);
+      let skipped = [];
+      await runTransaction(db, async (tx) => {
+        skipped = [];
+        const snap = await tx.get(setRef);
+        const people = snap.data().people || [];
+        ready.forEach((en) => {
+          if (people.some((p) => p.name.toLowerCase() === en.name.toLowerCase())) {
+            skipped.push(en.name);
+            return;
+          }
+          const id = Math.random().toString(36).slice(2, 8);
+          people.push({ id, name: en.name });
+          tx.set(doc(db, "sets", currentId, "members", en.hash), {
+            personId: id,
+            name: en.name,
+            password: en.pass,
+            picked: null,
+          });
+        });
+        tx.update(setRef, { people });
+      });
+      return { ready, skipped };
+    }
+
+    $("genBtn").onclick = () => {
+      $("pPass").value = makePassword();
+    };
+
+    async function addOne() {
+      const name = $("pName").value.trim();
+      const pass = $("pPass").value.trim();
+      setMsg("", true);
+      if (!name) {
+        setMsg("Type the person's name.", false);
+        return;
+      }
+      if (pass && pass.length < 3) {
+        setMsg("The password must be at least 3 letters or numbers.", false);
+        return;
+      }
+      try {
+        const { ready, skipped } = await addPeople([{ name, pass }]);
+        if (skipped.length) {
+          setMsg(name + " is already in this set.", false);
+        } else {
+          setMsg("Added " + name + ". Password: " + ready[0].pass, true);
+          $("pName").value = "";
+          $("pPass").value = "";
+          $("pName").focus();
+        }
+      } catch (e) {
+        setMsg("Could not add: " + e.message, false);
+      }
+    }
+    $("addOneBtn").onclick = addOne;
+    $("pName").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("pPass").focus();
+    });
+    $("pPass").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") addOne();
+    });
+
+    $("addBtn").onclick = async () => {
+      setMsg("", true);
+      const lines = $("namesBox").value.split("\n").map((s) => s.trim()).filter(Boolean);
+      if (!lines.length) return;
+      const entries = lines.map((line) => {
+        const parts = line.split(/[,\t]/);
+        return { name: parts[0], pass: parts[1] || "" };
+      });
+      try {
+        const { ready, skipped } = await addPeople(entries);
+        $("namesBox").value = "";
+        let text = "Added " + (ready.length - skipped.length) + " people.";
+        if (skipped.length) text += " Skipped (already there): " + skipped.join(", ");
+        setMsg(text, true);
+      } catch (e) {
+        setMsg("Could not add: " + e.message, false);
+      }
+    };
+
+    $("rows").onclick = async (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const hash = btn.dataset.hash;
+      const act = btn.dataset.act;
+
+      if (act === "eye") {
+        if (shown.has(hash)) shown.delete(hash);
+        else shown.add(hash);
+        render();
+        return;
+      }
+
+      if (act === "copy") {
+        const m = members.find((x) => x.hash === hash);
+        if (!m) return;
+        const text =
+          "🎄 Secret Santa - " + current.name + "\n" +
+          "Hi " + m.name + "! Open this link: " + $("linkBox").value + "\n" +
+          "Your name: " + m.name + "\n" +
+          "Your password: " + m.password;
+        await navigator.clipboard.writeText(text);
+        btn.textContent = "✅";
+        setTimeout(() => (btn.textContent = "📋"), 1200);
+        return;
+      }
+
+      const setRef = doc(db, "sets", currentId);
+      const memRef = doc(db, "sets", currentId, "members", hash);
+      if (act === "reset") {
+        await runTransaction(db, async (tx) => {
+          const s = await tx.get(setRef);
+          const m = await tx.get(memRef);
+          const d = s.data();
+          const mem = m.data();
+          tx.update(setRef, {
+            taken: (d.taken || []).filter((x) => x !== mem.picked),
+            spun: (d.spun || []).filter((x) => x !== mem.personId),
+          });
+          tx.update(memRef, { picked: null });
+        });
+      }
+      if (act === "remove") {
+        await runTransaction(db, async (tx) => {
+          const s = await tx.get(setRef);
+          const m = await tx.get(memRef);
+          const mem = m.data();
+          tx.update(setRef, { people: (s.data().people || []).filter((p) => p.id !== mem.personId) });
+          tx.delete(memRef);
+        });
+      }
+    };
+  </script>
+</body>
+</html>

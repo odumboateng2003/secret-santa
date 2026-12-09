@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Secret Santa</title>
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><text y=%22.9em%22 font-size=%2290%22>🎄</text></svg>">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div class="top"></div>
+  <canvas id="confetti"></canvas>
+  <div class="wrap">
+    <h1>🎄 Secret Santa 🎁</h1>
+    <p id="msg" class="sub">Loading...</p>
+
+    <div id="loginStep" class="card hidden">
+      <p>Enter your name and the password the organiser gave you</p>
+      <input id="nameInput" placeholder="Your name" autocomplete="off">
+      <input id="passInput" type="password" placeholder="Your password" autocomplete="off">
+      <p id="err" class="err"></p>
+      <button id="goBtn">Continue</button>
+    </div>
+
+    <div id="wheelStep" class="hidden">
+      <p>Hi <b id="hello"></b>! Tap spin to see who you get 🎅</p>
+      <div class="wheelbox">
+        <div class="pointer"></div>
+        <canvas id="wheel" width="600" height="600"></canvas>
+      </div>
+      <button id="spinBtn" class="green">SPIN</button>
+      <p id="err2" class="err"></p>
+      <button id="notMe1" class="linkbtn">Not you? Switch name</button>
+    </div>
+
+    <div id="resultStep" class="hidden">
+      <div class="card gift">
+        <p>Hi <b id="meName"></b> 👋</p>
+        <p>You will give a gift to</p>
+        <h2 id="resultName"></h2>
+        <p>Keep it a secret! 🤫</p>
+      </div>
+
+      <svg class="scene" viewBox="0 0 360 270" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <clipPath id="sceneClip"><rect width="360" height="270" rx="20"/></clipPath>
+        </defs>
+        <g clip-path="url(#sceneClip)">
+          <rect width="360" height="270" fill="#0f2a1d"/>
+
+          <circle class="lt" cx="95" cy="62" r="1.8" fill="#ffffff"/>
+          <circle class="lt l2" cx="270" cy="66" r="1.8" fill="#ffffff"/>
+          <circle class="lt l3" cx="25" cy="92" r="1.8" fill="#ffffff"/>
+          <circle class="lt" cx="335" cy="102" r="1.8" fill="#ffffff"/>
+          <circle class="lt l2" cx="145" cy="48" r="1.8" fill="#ffffff"/>
+
+          <circle class="snow" cx="40" cy="0" r="2" fill="#ffffff" opacity="0.8"/>
+          <circle class="snow" cx="95" cy="0" r="2" fill="#ffffff" opacity="0.8" style="animation-delay:0.8s"/>
+          <circle class="snow" cx="150" cy="0" r="2" fill="#ffffff" opacity="0.8" style="animation-delay:1.6s"/>
+          <circle class="snow" cx="205" cy="0" r="2" fill="#ffffff" opacity="0.8" style="animation-delay:2.4s"/>
+          <circle class="snow" cx="260" cy="0" r="2" fill="#ffffff" opacity="0.8" style="animation-delay:0.4s"/>
+          <circle class="snow" cx="315" cy="0" r="2" fill="#ffffff" opacity="0.8" style="animation-delay:1.2s"/>
+          <circle class="snow" cx="20" cy="0" r="2" fill="#ffffff" opacity="0.8" style="animation-delay:2s"/>
+          <circle class="snow" cx="342" cy="0" r="2" fill="#ffffff" opacity="0.8" style="animation-delay:2.8s"/>
+
+          <path d="M0 240 Q90 226 180 238 T360 234 L360 270 L0 270 Z" fill="#f4f8fb"/>
+
+          <g transform="translate(62 240)">
+            <rect x="-8" y="-4" width="16" height="22" fill="#6d4c41"/>
+            <polygon points="-48,0 48,0 0,-54" fill="#1b5e20"/>
+            <polygon points="-38,-34 38,-34 0,-88" fill="#2e7d32"/>
+            <polygon points="-27,-68 27,-68 0,-118" fill="#43a047"/>
+            <text class="lt l2" x="0" y="-112" text-anchor="middle" font-size="24" fill="#ffd54f">★</text>
+            <circle class="lt" cx="-24" cy="-8" r="4" fill="#ef5350"/>
+            <circle class="lt l2" cx="8" cy="-14" r="4" fill="#ffd54f"/>
+            <circle class="lt l3" cx="30" cy="-6" r="4" fill="#ffffff"/>
+            <circle class="lt l3" cx="-14" cy="-42" r="4" fill="#ffd54f"/>
+            <circle class="lt" cx="18" cy="-48" r="4" fill="#ef5350"/>
+            <circle class="lt l2" cx="-6" cy="-76" r="4" fill="#ffffff"/>
+            <circle class="lt l3" cx="9" cy="-94" r="4" fill="#ef5350"/>
+          </g>
+
+          <g transform="translate(298 240) scale(0.85)">
+            <rect x="-8" y="-4" width="16" height="22" fill="#6d4c41"/>
+            <polygon points="-48,0 48,0 0,-54" fill="#1b5e20"/>
+            <polygon points="-38,-34 38,-34 0,-88" fill="#2e7d32"/>
+            <polygon points="-27,-68 27,-68 0,-118" fill="#43a047"/>
+            <text class="lt" x="0" y="-112" text-anchor="middle" font-size="24" fill="#ffd54f">★</text>
+            <circle class="lt l2" cx="-24" cy="-8" r="4" fill="#ffd54f"/>
+            <circle class="lt l3" cx="8" cy="-14" r="4" fill="#ef5350"/>
+            <circle class="lt" cx="30" cy="-6" r="4" fill="#ffffff"/>
+            <circle class="lt" cx="-14" cy="-42" r="4" fill="#ef5350"/>
+            <circle class="lt l2" cx="18" cy="-48" r="4" fill="#ffffff"/>
+            <circle class="lt l3" cx="-6" cy="-76" r="4" fill="#ffd54f"/>
+            <circle class="lt l2" cx="9" cy="-94" r="4" fill="#ffffff"/>
+          </g>
+
+          <rect x="112" y="226" width="24" height="18" rx="2" fill="#c62828"/>
+          <rect x="121" y="226" width="6" height="18" fill="#ffffff"/>
+          <rect x="226" y="228" width="22" height="16" rx="2" fill="#ffffff"/>
+          <rect x="234" y="228" width="6" height="16" fill="#c62828"/>
+
+          <g transform="translate(95 42) scale(0.85)">
+            <g class="dancer">
+              <path d="M60 70 L100 14 L140 70 Z" fill="#1b5e20"/>
+              <circle cx="100" cy="14" r="9" fill="#c62828"/>
+              <rect x="54" y="64" width="92" height="16" rx="8" fill="#ffffff" stroke="#e0e0e0"/>
+              <path d="M58 96 L36 84 L60 112 Z" fill="#ffd9b8"/>
+              <path d="M142 96 L164 84 L140 112 Z" fill="#ffd9b8"/>
+              <circle cx="100" cy="100" r="40" fill="#ffd9b8"/>
+              <circle cx="86" cy="96" r="4" fill="#333333"/>
+              <circle cx="114" cy="96" r="4" fill="#333333"/>
+              <circle cx="78" cy="108" r="6" fill="#ff9e9e" opacity="0.6"/>
+              <circle cx="122" cy="108" r="6" fill="#ff9e9e" opacity="0.6"/>
+              <path d="M88 112 Q100 126 112 112" stroke="#c62828" stroke-width="3" fill="none" stroke-linecap="round"/>
+              <path d="M70 142 L130 142 L140 208 L60 208 Z" fill="#c62828"/>
+              <rect x="62" y="176" width="76" height="10" fill="#1b5e20"/>
+              <rect x="94" y="174" width="12" height="14" rx="2" fill="#ffd54f"/>
+              <path d="M72 148 Q50 168 78 182" stroke="#ffd9b8" stroke-width="11" fill="none" stroke-linecap="round"/>
+              <path d="M128 148 Q150 168 122 182" stroke="#ffd9b8" stroke-width="11" fill="none" stroke-linecap="round"/>
+              <rect x="76" y="160" width="48" height="40" rx="4" fill="#ffffff" stroke="#1b5e20" stroke-width="3"/>
+              <rect x="96" y="160" width="8" height="40" fill="#c62828"/>
+              <rect x="76" y="176" width="48" height="8" fill="#c62828"/>
+              <ellipse cx="90" cy="158" rx="9" ry="6" fill="#c62828"/>
+              <ellipse cx="110" cy="158" rx="9" ry="6" fill="#c62828"/>
+              <rect x="76" y="208" width="18" height="22" fill="#1b5e20"/>
+              <rect x="106" y="208" width="18" height="22" fill="#1b5e20"/>
+              <path d="M70 238 Q76 226 94 232 L94 238 Z" fill="#c62828"/>
+              <path d="M130 238 Q124 226 106 232 L106 238 Z" fill="#c62828"/>
+            </g>
+          </g>
+
+          <path d="M0 10 Q45 40 90 14 Q135 40 180 14 Q225 40 270 14 Q315 40 360 14" stroke="#555555" stroke-width="2" fill="none"/>
+          <circle class="lt" cx="22" cy="22" r="4.5" fill="#ef5350"/>
+          <circle class="lt l2" cx="45" cy="27" r="4.5" fill="#ffd54f"/>
+          <circle class="lt l3" cx="68" cy="24" r="4.5" fill="#ffffff"/>
+          <circle class="lt" cx="112" cy="24" r="4.5" fill="#66bb6a"/>
+          <circle class="lt l2" cx="135" cy="27" r="4.5" fill="#ef5350"/>
+          <circle class="lt l3" cx="158" cy="24" r="4.5" fill="#ffd54f"/>
+          <circle class="lt" cx="202" cy="24" r="4.5" fill="#ffffff"/>
+          <circle class="lt l2" cx="225" cy="27" r="4.5" fill="#66bb6a"/>
+          <circle class="lt l3" cx="248" cy="24" r="4.5" fill="#ef5350"/>
+          <circle class="lt" cx="292" cy="24" r="4.5" fill="#ffd54f"/>
+          <circle class="lt l2" cx="315" cy="27" r="4.5" fill="#ffffff"/>
+          <circle class="lt l3" cx="338" cy="22" r="4.5" fill="#66bb6a"/>
+        </g>
+      </svg>
+
+      <button id="notMe2" class="linkbtn">Not you? Switch name</button>
+    </div>
+  </div>
+
+  <script type="module">
+    import { app } from "./firebase-config.js";
+    import { keyFor } from "./shared.js";
+    import { getFirestore, doc, getDoc, runTransaction } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-firestore.js";
+
+    const db = getFirestore(app);
+    const setId = new URLSearchParams(location.search).get("set");
+    const $ = (id) => document.getElementById(id);
+    const show = (id) => $(id).classList.remove("hidden");
+    const hide = (id) => $(id).classList.add("hidden");
+    const saveKey = "ss_" + setId;
+    const colors = ["#c62828", "#ffffff", "#1b5e20"];
+
+    let setRef, setData, people = [], me = null;
+
+    function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+    function lsSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+    function lsDel(k) { try { localStorage.removeItem(k); } catch (e) {} }
+
+    function showOnly(id) {
+      ["loginStep", "wheelStep", "resultStep"].forEach((x) => (x === id ? show(x) : hide(x)));
+    }
+
+    function nameOf(id) {
+      const p = people.find((x) => x.id === id);
+      return p ? p.name : "?";
+    }
+
+    function showResult(receiverName) {
+      $("msg").textContent = "";
+      $("meName").textContent = me.name;
+      $("resultName").textContent = receiverName;
+      showOnly("resultStep");
+    }
+
+    function drawWheel() {
+      const c = $("wheel");
+      const ctx = c.getContext("2d");
+      const n = people.length;
+      const r = c.width / 2;
+      const arc = (2 * Math.PI) / n;
+      ctx.clearRect(0, 0, c.width, c.height);
+      people.forEach((p, i) => {
+        const start = i * arc - Math.PI / 2 - arc / 2;
+        const bg = colors[i % 3];
+        ctx.beginPath();
+        ctx.moveTo(r, r);
+        ctx.arc(r, r, r - 4, start, start + arc);
+        ctx.closePath();
+        ctx.fillStyle = bg;
+        ctx.fill();
+        ctx.strokeStyle = "#ffffff";
+        ctx.lineWidth = 2;
+        ctx.stroke();
+        ctx.save();
+        ctx.translate(r, r);
+        ctx.rotate(start + arc / 2);
+        ctx.textAlign = "right";
+        ctx.fillStyle = bg === "#ffffff" ? "#1b5e20" : "#ffffff";
+        ctx.font = "bold 30px sans-serif";
+        const label = p.name.length > 13 ? p.name.slice(0, 12) + "…" : p.name;
+        ctx.fillText(label, r - 30, 10);
+        ctx.restore();
+      });
+    }
+
+    function celebrate() {
+      const c = $("confetti");
+      const ctx = c.getContext("2d");
+      c.width = window.innerWidth;
+      c.height = window.innerHeight;
+      c.style.display = "block";
+      const cols = ["#c62828", "#1b5e20", "#ffffff", "#ffd54f", "#ef5350", "#66bb6a"];
+      let parts = [];
+      const end = Date.now() + 20000;
+      function burst(n) {
+        for (let i = 0; i < n; i++) {
+          parts.push({
+            x: Math.random() * c.width,
+            y: -10,
+            vx: (Math.random() - 0.5) * 4,
+            vy: 2 + Math.random() * 4,
+            s: 6 + Math.random() * 8,
+            a: Math.random() * 6.28,
+            va: (Math.random() - 0.5) * 0.3,
+            col: cols[Math.floor(Math.random() * cols.length)],
+            round: Math.random() < 0.3,
+          });
+        }
+      }
+      burst(150);
+      function frame() {
+        const now = Date.now();
+        if (now < end - 4000 && Math.random() < 0.6) burst(7);
+        ctx.clearRect(0, 0, c.width, c.height);
+        parts.forEach((p) => {
+          p.x += p.vx;
+          p.y += p.vy;
+          p.vy += 0.02;
+          p.a += p.va;
+          ctx.save();
+          ctx.translate(p.x, p.y);
+          ctx.rotate(p.a);
+          ctx.fillStyle = p.col;
+          if (p.round) {
+            ctx.beginPath();
+            ctx.arc(0, 0, p.s / 2, 0, 6.28);
+            ctx.fill();
+          } else {
+            ctx.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2);
+          }
+          ctx.restore();
+        });
+        parts = parts.filter((p) => p.y < c.height + 20);
+        if (now < end) {
+          requestAnimationFrame(frame);
+        } else {
+          ctx.clearRect(0, 0, c.width, c.height);
+          c.style.display = "none";
+        }
+      }
+      frame();
+    }
+
+    async function enter(hash) {
+      const snap = await getDoc(doc(db, "sets", setId, "members", hash));
+      if (!snap.exists()) return false;
+      me = { hash, ...snap.data() };
+      lsSet(saveKey, hash);
+      if (me.picked) {
+        showResult(nameOf(me.picked));
+      } else {
+        $("hello").textContent = me.name;
+        drawWheel();
+        showOnly("wheelStep");
+      }
+      return true;
+    }
+
+    async function start() {
+      if (!setId) {
+        $("msg").textContent = "This link is not complete. Please ask for the link again.";
+        return;
+      }
+      setRef = doc(db, "sets", setId);
+      const snap = await getDoc(setRef);
+      if (!snap.exists()) {
+        $("msg").textContent = "This Secret Santa link was not found.";
+        return;
+      }
+      setData = snap.data();
+      if (!setData.active) {
+        $("msg").textContent = "Secret Santa is not open yet. Please try again later.";
+        return;
+      }
+      people = setData.people || [];
+      const saved = lsGet(saveKey);
+      if (saved) {
+        const ok = await enter(saved);
+        if (ok) return;
+        lsDel(saveKey);
+      }
+      $("msg").textContent = setData.name || "";
+      showOnly("loginStep");
+    }
+
+    $("goBtn").onclick = async () => {
+      const name = $("nameInput").value.trim();
+      const pass = $("passInput").value.trim();
+      $("err").textContent = "";
+      if (!name || !pass) {
+        $("err").textContent = "Please type your name and password.";
+        return;
+      }
+      $("goBtn").disabled = true;
+      try {
+        const hash = await keyFor(setId, name, pass);
+        const ok = await enter(hash);
+        if (!ok) $("err").textContent = "Name or password is not correct.";
+      } catch (e) {
+        $("err").textContent = "Something went wrong. Please try again.";
+      }
+      $("goBtn").disabled = false;
+    };
+    $("passInput").addEventListener("keydown", (e) => {
+      if (e.key === "Enter") $("goBtn").click();
+    });
+
+    const switchName = () => {
+      lsDel(saveKey);
+      location.reload();
+    };
+    $("notMe1").onclick = switchName;
+    $("notMe2").onclick = switchName;
+
+    $("spinBtn").onclick = async () => {
+      $("spinBtn").disabled = true;
+      $("err2").textContent = "";
+      try {
+        const memRef = doc(db, "sets", setId, "members", me.hash);
+        const choice = await runTransaction(db, async (tx) => {
+          const setSnap = await tx.get(setRef);
+          const memSnap = await tx.get(memRef);
+          const data = setSnap.data();
+          const mem = memSnap.data();
+          if (!data.active) throw new Error("Secret Santa is closed right now.");
+          if (mem.picked) throw new Error("You have already spun.");
+
+          const list = data.people || [];
+          const taken = data.taken || [];
+          const spun = data.spun || [];
+          const giverId = mem.personId;
+
+          const waiting = list.filter((p) => !spun.includes(p.id) && p.id !== giverId);
+          const free = list.filter((p) => !taken.includes(p.id) && p.id !== giverId);
+          const safe = free.filter((rcv) => {
+            const freeAfter = list.filter((p) => !taken.includes(p.id) && p.id !== rcv.id);
+            const lastOneStuck =
+              waiting.length === 1 && freeAfter.length === 1 && freeAfter[0].id === waiting[0].id;
+            return !lastOneStuck;
+          });
+          const pool = safe.length ? safe : free;
+          if (!pool.length) throw new Error("No one is left to pick. Ask the organiser.");
+          const chosen = pool[Math.floor(Math.random() * pool.length)];
+
+          tx.update(memRef, { picked: chosen.id });
+          tx.update(setRef, {
+            taken: [...taken, chosen.id].sort(),
+            spun: [...spun, giverId].sort(),
+          });
+          return chosen;
+        });
+
+        const arc = 360 / people.length;
+        let k = people.findIndex((p) => p.id === choice.id);
+        if (k < 0) k = 0;
+        const jitter = (Math.random() - 0.5) * arc * 0.6;
+        $("wheel").style.transform = "rotate(" + (360 * 6 - k * arc + jitter) + "deg)";
+
+        setTimeout(() => {
+          me.picked = choice.id;
+          showResult(choice.name);
+          celebrate();
+        }, 5300);
+      } catch (e) {
+        $("err2").textContent = e.message || "Something went wrong. Try again.";
+        $("spinBtn").disabled = false;
+      }
+    };
+
+    start().catch(() => {
+      $("msg").textContent = "Could not load. Check your internet and refresh.";
+    });
+  </script>
+</body>
+</html>
