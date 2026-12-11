@@ -190,13 +190,23 @@
       const btn = e.target.closest("button");
       if (btn) openSet(btn.dataset.id);
     };
+    
+    function clearForm() {
+      $("addMsg").textContent = "";
+      $("pName").value = "";
+      $("pPass").value = "";
+      $("namesBox").value = "";
+    }
 
     function openSet(id) {
+      clearForm();
       stopOne();
       currentId = id;
       current = null;
       members = [];
       shown.clear();
+      $("rows").innerHTML = "";
+      $("linkBox").value = "";
       hide("homeView");
       show("detailView");
       $("setTitle").textContent = "Loading...";
@@ -216,6 +226,7 @@
     }
 
     function closeDetail() {
+      clearForm();
       stopOne();
       currentId = null;
       current = null;
