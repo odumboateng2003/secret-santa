@@ -9,30 +9,112 @@
 </head>
 <body>
   <div class="top"></div>
+
+  <div class="snowfall soft" aria-hidden="true">
+    <i style="left:4%;animation-duration:9s;animation-delay:0s">🎁</i>
+    <i style="left:12%;animation-duration:12s;animation-delay:2s">❄️</i>
+    <i style="left:21%;animation-duration:10s;animation-delay:4s">🎄</i>
+    <i style="left:30%;animation-duration:13s;animation-delay:1s">⭐</i>
+    <i style="left:39%;animation-duration:9s;animation-delay:5s">🎅</i>
+    <i style="left:48%;animation-duration:11s;animation-delay:3s">🎁</i>
+    <i style="left:57%;animation-duration:10s;animation-delay:6s">❄️</i>
+    <i style="left:66%;animation-duration:13s;animation-delay:0.5s">🔔</i>
+    <i style="left:75%;animation-duration:9s;animation-delay:2.5s">🎄</i>
+    <i style="left:84%;animation-duration:12s;animation-delay:4.5s">🎁</i>
+    <i style="left:92%;animation-duration:10s;animation-delay:1.5s">⭐</i>
+    <i style="left:17%;animation-duration:14s;animation-delay:7s">🧦</i>
+    <i style="left:70%;animation-duration:14s;animation-delay:8s">🍬</i>
+  </div>
+
   <div class="wrap wide">
     <h1>🎅 Secret Santa Admin</h1>
 
-    <div id="loginBox" class="card hidden" style="max-width:400px">
-      <input id="email" type="email" placeholder="Admin email">
-      <input id="password" type="password" placeholder="Password">
+    <div id="loginBox" class="login hidden" style="max-width:420px;margin:18px auto;text-align:center">
+      <div class="lightstring">
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+        <span></span><span></span><span></span><span></span><span></span><span></span>
+      </div>
+
+      <svg class="hero" viewBox="0 0 220 150" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+          <radialGradient id="glow">
+            <stop offset="0" stop-color="#ffe9a8" stop-opacity="0.9"/>
+            <stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/>
+          </radialGradient>
+        </defs>
+        <circle cx="110" cy="72" r="70" fill="url(#glow)"/>
+        <g transform="translate(110 126) scale(0.85)">
+          <rect x="-8" y="-4" width="16" height="22" fill="#6d4c41"/>
+          <polygon points="-48,0 48,0 0,-54" fill="#1b5e20"/>
+          <polygon points="-38,-34 38,-34 0,-88" fill="#2e7d32"/>
+          <polygon points="-27,-68 27,-68 0,-118" fill="#43a047"/>
+          <text class="lt l2" x="0" y="-112" text-anchor="middle" font-size="24" fill="#ffd54f">★</text>
+          <circle class="lt" cx="-24" cy="-8" r="4" fill="#ef5350"/>
+          <circle class="lt l2" cx="8" cy="-14" r="4" fill="#ffd54f"/>
+          <circle class="lt l3" cx="30" cy="-6" r="4" fill="#ffffff"/>
+          <circle class="lt l3" cx="-14" cy="-42" r="4" fill="#ffd54f"/>
+          <circle class="lt" cx="18" cy="-48" r="4" fill="#ef5350"/>
+          <circle class="lt l2" cx="-6" cy="-76" r="4" fill="#ffffff"/>
+          <circle class="lt l3" cx="9" cy="-94" r="4" fill="#ef5350"/>
+        </g>
+        <rect x="36" y="112" width="34" height="28" rx="3" fill="#c62828"/>
+        <rect x="50" y="112" width="6" height="28" fill="#ffffff"/>
+        <rect x="36" y="123" width="34" height="6" fill="#ffffff"/>
+        <ellipse cx="47" cy="110" rx="7" ry="5" fill="#ffffff" stroke="#dddddd"/>
+        <ellipse cx="59" cy="110" rx="7" ry="5" fill="#ffffff" stroke="#dddddd"/>
+        <rect x="148" y="118" width="30" height="22" rx="3" fill="#1b5e20"/>
+        <rect x="160" y="118" width="6" height="22" fill="#ffd54f"/>
+        <rect x="148" y="126" width="30" height="5" fill="#ffd54f"/>
+        <rect x="76" y="126" width="22" height="14" rx="2" fill="#ffffff" stroke="#e0e0e0"/>
+        <rect x="85" y="126" width="5" height="14" fill="#c62828"/>
+      </svg>
+
+      <h2 class="welcome">Welcome back! 🎅</h2>
+      <p class="whisper">Log in to manage your Secret Santa sets.</p>
+
+      <div class="field">
+        <span>📧</span>
+        <input id="email" type="email" placeholder="Admin email" autocomplete="username">
+      </div>
+      <div class="field">
+        <span>🔑</span>
+        <input id="password" type="password" placeholder="Password" autocomplete="current-password">
+        <button id="eyeBtn" type="button" class="eye" title="Show or hide">👁</button>
+      </div>
       <p id="loginErr" class="err"></p>
-      <button id="loginBtn">Login</button>
+      <button id="loginBtn" class="bigbtn">Login 🎄</button>
+      <p class="fine">🔒 Organisers only</p>
     </div>
 
     <div id="panel" class="hidden">
 
+      <div class="login banner">
+        <div class="lightstring">
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+          <span></span><span></span><span></span><span></span><span></span><span></span>
+        </div>
+        <div class="row">
+          <b>🎄 Welcome back, Santa's helper!</b>
+          <button id="logoutBtn" class="light small">Logout</button>
+        </div>
+      </div>
+
       <div id="homeView">
         <div class="card">
-          <b>Create a new set</b>
-          <div class="row">
-            <input id="newSetName" placeholder="New set name (e.g. Office Christmas 2026)">
+          <b>🎁 Create a new set</b>
+          <div class="fieldrow">
+            <div class="field">
+              <span>🎄</span>
+              <input id="newSetName" placeholder="New set name (e.g. Office Christmas 2026)">
+            </div>
             <button id="createSetBtn" class="green">Create new set</button>
           </div>
         </div>
         <div class="card">
-          <div class="row">
-            <input id="setSearch" placeholder="🔍 Search your sets...">
-            <button id="logoutBtn" class="light">Logout</button>
+          <b>🎅 Your sets</b>
+          <div class="field">
+            <span>🔍</span>
+            <input id="setSearch" placeholder="Search your sets...">
           </div>
           <div id="setList" class="setgrid"></div>
         </div>
@@ -45,8 +127,11 @@
           <h2 id="setTitle"></h2>
           <p id="createdOn" class="sub"></p>
           <p>Share this link with the group:</p>
-          <div class="row">
-            <input id="linkBox" readonly>
+          <div class="fieldrow">
+            <div class="field">
+              <span>🔗</span>
+              <input id="linkBox" readonly>
+            </div>
             <button id="copyBtn" class="light">Copy link</button>
           </div>
           <a id="openLink" class="btnlink" target="_blank" href="#">Preview the friends' page ↗</a>
@@ -57,11 +142,17 @@
         </div>
 
         <div class="card">
-          <b>Add a person</b>
-          <div class="row">
-            <input id="pName" placeholder="Name" autocomplete="off">
-            <input id="pPass" placeholder="Password (empty = make one for me)" autocomplete="off">
-            <button id="genBtn" class="light" title="Make a password">🎲</button>
+          <b>🎅 Add a person</b>
+          <div class="fieldrow">
+            <div class="field">
+              <span>🎅</span>
+              <input id="pName" placeholder="Name" autocomplete="off">
+            </div>
+            <div class="field">
+              <span>🔑</span>
+              <input id="pPass" placeholder="Password (empty = make one for me)" autocomplete="off">
+              <button id="genBtn" type="button" class="eye" title="Make a password">🎲</button>
+            </div>
           </div>
           <button id="addOneBtn" class="green">Add person</button>
           <p id="addMsg"></p>
@@ -75,7 +166,7 @@
 
         <div class="card">
           <div class="row">
-            <b style="flex:1">People in this set</b>
+            <b style="flex:1">🎁 People in this set</b>
             <button id="copyPassBtn" class="light small">Copy all names and passwords</button>
           </div>
           <div style="overflow-x:auto">
@@ -124,6 +215,12 @@
     $("password").addEventListener("keydown", (e) => {
       if (e.key === "Enter") $("loginBtn").click();
     });
+    $("eyeBtn").onclick = () => {
+      const box = $("password");
+      const hidden = box.type === "password";
+      box.type = hidden ? "text" : "password";
+      $("eyeBtn").textContent = hidden ? "🙈" : "👁";
+    };
     $("logoutBtn").onclick = () => signOut(auth);
 
     onAuthStateChanged(auth, (user) => {

@@ -349,3 +349,15 @@ h1 {
   cursor: pointer;
   transition: opacity 0.7s;
 }
+
+/* ---------- Admin page (festive layout) ---------- */
+.login .err { min-height: 0; margin: 6px 0; }
+.wrap.wide > h1 { text-align: center; }
+.wrap.wide > * { position: relative; z-index: 1; }
+.snowfall.soft { z-index: 0; }
+.snowfall.soft i { opacity: 0.55; }
+.banner { padding: 26px 16px 12px; margin: 14px 0; }
+.banner .row { justify-content: space-between; }
+.fieldrow { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+.fieldrow .field { flex: 1; min-width: 180px; margin: 6px 0; }
+.card .field { margin: 8px 0; }
