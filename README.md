@@ -479,3 +479,8 @@ GitHub only stores the code. The website changes only when you run the deploy co
 | `Could not resolve host: github.com` | Network problem. Check the internet or VPN and push again |
 | `Assertion failed ... UV_HANDLE_CLOSING` after login | A harmless Node 25 message. If deploy itself fails, use Node 22 LTS |
 | "Name or password is not correct" | Check the name and password on the admin page (passwords are not case sensitive) |
+
+## Admin Logins
+### Admin email: o/tZ/5G8OAFACLCa/+elsgXoIXsGQnMM2QDxtb1qeE/sL+KUG1W/p/NnF5vOL8/N
+
+### Admin Password: SOH13k1WZDEkL8KweroZSSnPpEtJb1TfvPYhxMQLyhg=
