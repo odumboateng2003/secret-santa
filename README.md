@@ -97,30 +97,188 @@ The `taken` and `spun` lists are sorted so their order never reveals who got who
 
 ## How the pick works (selection logic)
 
-When someone presses Spin, the browser runs one **Firestore transaction**. A transaction means that if two people spin at the same moment, the database handles them one after the other, so the same person can never be picked twice.
+> [!NOTE]
+> **In one sentence:** when a person presses Spin, the app looks at who is still free to be picked, removes any choice that would leave the very last person stuck with their own name, and picks one of the rest at random. All of this happens in one safe database step, so two people can never take the same person.
 
-1. Read the set document and the spinner's own document. Stop if the set is closed or they already have a result.
-2. `free` = people who are **not already taken** and are **not the spinner**.
-3. `waiting` = people who **have not spun yet**, excluding the spinner.
-4. Remove the **dead-end choices**. A choice is a dead end if, after it, only one person is still waiting to spin and the only person left to pick is that same person (they would get themselves). Those choices are removed from `free`.
-5. Pick **one at random** from what is left.
-6. In the same transaction save `picked` on the spinner and add to `taken` and `spun`.
-7. Only after this, the wheel animates and lands on the chosen segment, so the wheel is only the show. The result is already decided and saved.
+### The idea in plain words
+
+Think of a hat with everyone's name in it:
+
+- You **cannot** draw your own name.
+- A name that someone else already drew is **taken out of the hat**.
+- Before you draw, the app quietly checks that your draw will not leave the last person with only their own name. A name that would cause this is hidden from your draw.
+- Then it draws **one name at random** for you.
+
+The wheel is only for show. The match is decided and saved first, then the wheel animates and lands on it.
+
+### Words used in the code
+
+| Word in the code | What it means |
+| --- | --- |
+| `giverId` | The person who pressed Spin (the one giving a gift) |
+| `list` | Everyone in the set |
+| `taken` | People who have already been picked by someone. They cannot be picked again |
+| `spun` | People who have already spun |
+| `waiting` | People who still have to spin (not counting the person spinning now) |
+| `free` | People the spinner is allowed to pick right now: not already taken, and not themselves |
+| `safe` | The `free` people, after removing the dead-end choices (see Step 3) |
+| `pool` | The final list the random pick is made from |
+| `chosen` | The random winner. This is the spinner's match |
+
+### Step by step (the code explained)
+
+Together, the steps below are the complete selection code. It lives in `public/index.html`, inside the Spin button handler.
+
+**Step 1: Open the safe box (a transaction) and check the basics**
 
 ```js
+const choice = await runTransaction(db, async (tx) => {
+  const setSnap = await tx.get(setRef);      // read the set (people, taken, spun)
+  const memSnap = await tx.get(memRef);      // read the spinner's own record
+  const data = setSnap.data();
+  const mem = memSnap.data();
+  if (!data.active) throw new Error("Secret Santa is closed right now.");
+  if (mem.picked) throw new Error("You have already spun.");
+```
+
+- A **transaction** is a safe box: the database reads and writes everything as one block. If two people press Spin at the same moment, the database runs one after the other, so they can never both take the same person.
+- If the set is closed, or this person already spun, the code stops here. That is why nobody can spin twice.
+
+**Step 2: Find who is "waiting" and who is "free"**
+
+```js
+const list = data.people || [];
+const taken = data.taken || [];
+const spun = data.spun || [];
+const giverId = mem.personId;
+
 const waiting = list.filter((p) => !spun.includes(p.id) && p.id !== giverId);
 const free = list.filter((p) => !taken.includes(p.id) && p.id !== giverId);
+```
+
+- `waiting` = people who have **not spun yet**, other than me.
+- `free` = people who are **not already taken** and are **not me**.
+- The `p.id !== giverId` part is the line that makes it impossible to pick yourself.
+- The `!taken.includes(p.id)` part is the line that makes it impossible to pick someone twice.
+
+**Step 3: Remove dead-end choices (the most important rule)**
+
+```js
 const safe = free.filter((rcv) => {
   const freeAfter = list.filter((p) => !taken.includes(p.id) && p.id !== rcv.id);
   const lastOneStuck =
     waiting.length === 1 && freeAfter.length === 1 && freeAfter[0].id === waiting[0].id;
   return !lastOneStuck;
 });
+```
+
+> [!IMPORTANT]
+> This is the rule that guarantees **everyone always gets someone**, however many people are in the set.
+
+How to read it, one choice at a time:
+
+- `rcv` is one possible person I could pick.
+- `freeAfter` is who would still be left to be picked **after** I pick `rcv`.
+- `lastOneStuck` is true when **exactly one person is still waiting to spin** and the **only person left for them to pick is themselves**. That person would be stuck.
+- `return !lastOneStuck` means: keep this choice only if it does not cause that.
+
+Why only `waiting.length === 1`? If two or more people are still waiting, they can always be matched with each other without anyone getting themselves. Trouble can only happen at the very end, with one person left, so that is the only moment the check needs to act.
+
+**Step 4: Pick at random**
+
+```js
 const pool = safe.length ? safe : free;
+if (!pool.length) throw new Error("No one is left to pick. Ask the organiser.");
 const chosen = pool[Math.floor(Math.random() * pool.length)];
 ```
 
-Result: everyone gets exactly one person, nobody gets themselves, nobody is picked twice, and the last person to spin is never stuck with their own name. The order is random, not the order of the list.
+- `pool` is the list of safe choices. If the safety check ever removed everyone (this should not happen), it falls back to `free`.
+- If the pool is empty, there is nobody left to pick and an error is shown (this is the "late person" case, explained below).
+- `Math.random()` picks one person from the pool. The pick is random, never in list order.
+
+**Step 5: Save the result**
+
+```js
+  tx.update(memRef, { picked: chosen.id });      // the spinner's own record gets the match
+  tx.update(setRef, {
+    taken: [...taken, chosen.id].sort(),         // chosen is now taken
+    spun: [...spun, giverId].sort(),             // the spinner has now spun
+  });
+  return chosen;
+});
+```
+
+- The match is saved **only** in the spinner's own record, which needs their name and password to open.
+- `taken` and `spun` are sorted, so their order never shows who picked whom.
+
+**Step 6: The wheel (just the show)**
+
+```js
+const arc = 360 / people.length;
+const k = people.findIndex((p) => p.id === choice.id);
+const jitter = (Math.random() - 0.5) * arc * 0.6;
+wheel.style.transform = "rotate(" + (360 * 6 - k * arc + jitter) + "deg)";
+```
+
+- The wheel spins 6 full turns and stops on the segment of the person already chosen in Step 4. The wheel does not decide anything.
+
+### Worked example (3 people)
+
+People: **Ama, Kofi, Esi**. They spin in this order. Watch Spin 2, where the safety rule steps in.
+
+| Spin | Who spins | Waiting | Free (before the safety check) | What the safety check does | Result |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Ama | Kofi, Esi | Kofi, Esi | Two people are waiting, so both are safe | Random: Ama → **Kofi** |
+| 2 | Kofi | Esi | Ama, Esi | If Kofi picked **Ama**, only Esi would be left, and Esi would have to pick Esi. **Ama is removed.** | Forced: Kofi → **Esi** |
+| 3 | Esi | none | Ama | Nothing to check | Esi → **Ama** |
+
+Final: Ama → Kofi → Esi → Ama. Everyone gives once and receives once. Without the safety rule, Kofi could have taken Ama and Esi would have been stuck with Esi.
+
+### Frequently asked questions
+
+**Does it work with an even or an odd number of people?**
+Yes, with any number from 2 up (10, 11, 25...). It does not make pairs. Each person gives to one person and receives from one person, so the result is one loop, or several loops, of people. An odd number never leaves anyone out.
+
+**Can someone get themselves?**
+No. The line `p.id !== giverId` in Step 2 removes them from their own choices.
+
+**Can someone be picked twice?**
+No. The `taken` list in Step 2 removes anyone already picked.
+
+**Can the last person to spin get stuck?**
+No. The safety rule in Step 3 prevents it.
+
+**Can two people pick each other?**
+Yes, it can happen (Ama gets Kofi and Kofi gets Ama). Since the pick is random, this is normal in Secret Santa.
+
+**Does the order of spinning matter?**
+No. Anyone can spin first, and every choice stays random and valid.
+
+**What is the minimum number of people?**
+2. With 2, they give to each other. With 1 person there is nobody to give to. 3 or more is more fun.
+
+**What if two people press Spin at the same moment?**
+The transaction (Step 1) handles them one after the other with fresh data, so they can never take the same person.
+
+### Adding someone late (after everyone has spun)
+
+A **late person** is someone you add to a set after all the other people have already spun.
+
+**Why it is a problem:** every other person is already `taken` (someone picked them), and everyone else has already given. The late person has nobody left to pick, and nobody picked them. They would see "No one is left to pick. Ask the organiser."
+
+> [!TIP]
+> Best habit: **add everyone first, then press "Make ACTIVE".**
+
+**If you must add someone late:**
+
+1. Add the new person as usual.
+2. In the people table, press **Reset** next to **one** person who already spun (anyone).
+3. Ask only those two people (the reset person and the new person) to log in and spin. It works in either order.
+4. Everyone else keeps their results.
+
+**What happens:** the reset person's old result is erased, and the safety rule makes them pick the new person. The new person then gets the reset person's old match. In short: reset person → new person → reset person's old match. The reset person's result changes, so tell them to spin again.
+
+If you would rather not change anyone's result, create a new set instead.
 
 ## Privacy and security
 
